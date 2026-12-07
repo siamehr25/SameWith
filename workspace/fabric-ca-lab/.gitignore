@@ -1,0 +1,29 @@
+.env
+ca/**/msp/
+ca/**/fabric-ca-server.db
+ca/**/ca-cert.pem
+ca/**/ca-chain.pem
+ca/**/tls-cert.pem
+ca/**/tls-key.pem
+client/**
+orgs/**/msp/**/keystore/**
+nodes/**/msp/keystore/**
+nodes/**/tls/**/keystore/**
+logs/**
+.venv/
+bin/
+downloads/
+ca/**/fabric-ca-server-config.yaml
+users/**
+nodes/**
+orgs/*/msp/**
+run/*.pid
+
+# Hyperledger Explorer local credentials and copied client identity
+explorer/.env
+explorer/connection-profile/fabric-ca-lab.json
+explorer/crypto/
+
+# JavaScript Gateway API
+api/node_modules/
+api/.env

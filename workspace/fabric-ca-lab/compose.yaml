@@ -1,0 +1,260 @@
+# Four-node Fabric peer lab. Each peer has its own core.yaml, MSP, TLS identity, and ledger volume.
+# Host-facing peer ports bind to loopback only; inside the Docker network each peer listens on 7051.
+x-fabric-peer: &fabric-peer
+  image: hyperledger/fabric-peer:3.1.5
+  working_dir: /root
+  command: ["peer", "node", "start"]
+  restart: unless-stopped
+  environment:
+    FABRIC_CFG_PATH: /etc/hyperledger/fabric
+    FABRIC_LOGGING_SPEC: INFO
+  networks:
+    - fabric
+
+services:
+  peer0.org1.example.com:
+    <<: *fabric-peer
+    container_name: peer0.org1.example.com
+    ports:
+      - "127.0.0.1:7051:7051"
+    volumes:
+      - type: bind
+        source: ./config/peers/peer0.org1.example.com/core.yaml
+        target: /etc/hyperledger/fabric/core.yaml
+        read_only: true
+      - type: bind
+        source: ./nodes/org1/peers/peer0.org1.example.com/msp
+        target: /etc/hyperledger/fabric/msp
+        read_only: true
+      - type: bind
+        source: ./nodes/org1/peers/peer0.org1.example.com/tls
+        target: /etc/hyperledger/fabric/tls
+        read_only: true
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+      - peer0_org1_data:/var/hyperledger/production
+
+  peer1.org1.example.com:
+    <<: *fabric-peer
+    container_name: peer1.org1.example.com
+    ports:
+      - "127.0.0.1:8051:7051"
+    volumes:
+      - type: bind
+        source: ./config/peers/peer1.org1.example.com/core.yaml
+        target: /etc/hyperledger/fabric/core.yaml
+        read_only: true
+      - type: bind
+        source: ./nodes/org1/peers/peer1.org1.example.com/msp
+        target: /etc/hyperledger/fabric/msp
+        read_only: true
+      - type: bind
+        source: ./nodes/org1/peers/peer1.org1.example.com/tls
+        target: /etc/hyperledger/fabric/tls
+        read_only: true
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+      - peer1_org1_data:/var/hyperledger/production
+
+  peer0.org2.example.com:
+    <<: *fabric-peer
+    container_name: peer0.org2.example.com
+    ports:
+      - "127.0.0.1:9051:7051"
+    volumes:
+      - type: bind
+        source: ./config/peers/peer0.org2.example.com/core.yaml
+        target: /etc/hyperledger/fabric/core.yaml
+        read_only: true
+      - type: bind
+        source: ./nodes/org2/peers/peer0.org2.example.com/msp
+        target: /etc/hyperledger/fabric/msp
+        read_only: true
+      - type: bind
+        source: ./nodes/org2/peers/peer0.org2.example.com/tls
+        target: /etc/hyperledger/fabric/tls
+        read_only: true
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+      - peer0_org2_data:/var/hyperledger/production
+
+  peer1.org2.example.com:
+    <<: *fabric-peer
+    container_name: peer1.org2.example.com
+    ports:
+      - "127.0.0.1:10051:7051"
+    volumes:
+      - type: bind
+        source: ./config/peers/peer1.org2.example.com/core.yaml
+        target: /etc/hyperledger/fabric/core.yaml
+        read_only: true
+      - type: bind
+        source: ./nodes/org2/peers/peer1.org2.example.com/msp
+        target: /etc/hyperledger/fabric/msp
+        read_only: true
+      - type: bind
+        source: ./nodes/org2/peers/peer1.org2.example.com/tls
+        target: /etc/hyperledger/fabric/tls
+        read_only: true
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+      - peer1_org2_data:/var/hyperledger/production
+
+  orderer0.org1.example.com:
+    image: hyperledger/fabric-orderer:3.1.5
+    container_name: orderer0.org1.example.com
+    working_dir: /root
+    command: ["orderer", "start"]
+    restart: unless-stopped
+    environment:
+      FABRIC_CFG_PATH: /etc/hyperledger/fabric
+      FABRIC_LOGGING_SPEC: INFO
+    networks:
+      - fabric
+    ports:
+      - "127.0.0.1:7050:7050"
+      - "127.0.0.1:10443:9443"
+    volumes:
+      - type: bind
+        source: ./config/orderers/orderer0.org1.example.com/orderer.yaml
+        target: /etc/hyperledger/fabric/orderer.yaml
+        read_only: true
+      - type: bind
+        source: ./nodes/org1/orderers/orderer0.org1.example.com/msp
+        target: /etc/hyperledger/fabric/msp
+        read_only: true
+      - type: bind
+        source: ./nodes/org1/orderers/orderer0.org1.example.com/tls/server.crt
+        target: /etc/hyperledger/fabric/tls/server.crt
+        read_only: true
+      - type: bind
+        source: ./nodes/org1/orderers/orderer0.org1.example.com/tls/server.key
+        target: /etc/hyperledger/fabric/tls/server.key
+        read_only: true
+      - type: bind
+        source: ./nodes/org1/orderers/orderer0.org1.example.com/tls/ca.crt
+        target: /etc/hyperledger/fabric/tls/ca.crt
+        read_only: true
+      - orderer0_org1_data:/var/hyperledger/production
+
+  orderer1.org2.example.com:
+    image: hyperledger/fabric-orderer:3.1.5
+    container_name: orderer1.org2.example.com
+    working_dir: /root
+    command: ["orderer", "start"]
+    restart: unless-stopped
+    environment:
+      FABRIC_CFG_PATH: /etc/hyperledger/fabric
+      FABRIC_LOGGING_SPEC: INFO
+    networks:
+      - fabric
+    ports:
+      - "127.0.0.1:8050:7050"
+      - "127.0.0.1:10444:9443"
+    volumes:
+      - type: bind
+        source: ./config/orderers/orderer1.org2.example.com/orderer.yaml
+        target: /etc/hyperledger/fabric/orderer.yaml
+        read_only: true
+      - type: bind
+        source: ./nodes/org2/orderers/orderer1.org2.example.com/msp
+        target: /etc/hyperledger/fabric/msp
+        read_only: true
+      - type: bind
+        source: ./nodes/org2/orderers/orderer1.org2.example.com/tls/server.crt
+        target: /etc/hyperledger/fabric/tls/server.crt
+        read_only: true
+      - type: bind
+        source: ./nodes/org2/orderers/orderer1.org2.example.com/tls/server.key
+        target: /etc/hyperledger/fabric/tls/server.key
+        read_only: true
+      - type: bind
+        source: ./nodes/org2/orderers/orderer1.org2.example.com/tls/ca.crt
+        target: /etc/hyperledger/fabric/tls/ca.crt
+        read_only: true
+      - orderer1_org2_data:/var/hyperledger/production
+
+  api-org1:
+    build:
+      context: ./api
+    image: fabric-ca-lab-api:local
+    container_name: fabric-ca-lab-api-org1
+    profiles: ["api"]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      FABRIC_ORG: org1
+      FABRIC_GATEWAY_ENDPOINT: peer0.org1.example.com:7051
+      FABRIC_MSP_DIR: /run/fabric/msp
+      HOST: 0.0.0.0
+      PORT: 3000
+    ports:
+      - "127.0.0.1:3011:3000"
+    volumes:
+      - type: bind
+        source: ./users/org1/org1client/msp
+        target: /run/fabric/msp
+        read_only: true
+    depends_on:
+      peer0.org1.example.com:
+        condition: service_started
+    networks:
+      - fabric
+
+  api-org2:
+    build:
+      context: ./api
+    image: fabric-ca-lab-api:local
+    container_name: fabric-ca-lab-api-org2
+    profiles: ["api"]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      FABRIC_ORG: org2
+      FABRIC_GATEWAY_ENDPOINT: peer0.org2.example.com:7051
+      FABRIC_MSP_DIR: /run/fabric/msp
+      HOST: 0.0.0.0
+      PORT: 3000
+    ports:
+      - "127.0.0.1:3012:3000"
+    volumes:
+      - type: bind
+        source: ./users/org2/org2client/msp
+        target: /run/fabric/msp
+        read_only: true
+    depends_on:
+      peer0.org2.example.com:
+        condition: service_started
+    networks:
+      - fabric
+
+volumes:
+  peer0_org1_data:
+    name: fabric-ca-lab-peer0-org1-data
+  peer1_org1_data:
+    name: fabric-ca-lab-peer1-org1-data
+  peer0_org2_data:
+    name: fabric-ca-lab-peer0-org2-data
+  peer1_org2_data:
+    name: fabric-ca-lab-peer1-org2-data
+  orderer0_org1_data:
+    name: fabric-ca-lab-orderer0-org1-data
+  orderer1_org2_data:
+    name: fabric-ca-lab-orderer1-org2-data
+
+networks:
+  fabric:
+    name: fabric-ca-lab
+    driver: bridge

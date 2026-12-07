@@ -1,0 +1,32 @@
+# Hyperledger Fabric v3.1.5 orderer configuration template.
+# Generated per-node configuration lives under config/orderers/<orderer-FQDN>/.
+General:
+  ListenAddress: 0.0.0.0
+  ListenPort: 7050
+  TLS:
+    Enabled: true
+    Certificate: /etc/hyperledger/fabric/tls/server.crt
+    PrivateKey: /etc/hyperledger/fabric/tls/server.key
+    ClientAuthRequired: false
+  LocalMSPDir: /etc/hyperledger/fabric/msp
+  LocalMSPID: {{MSP_ID}}
+  BootstrapMethod: none
+FileLedger:
+  Location: /var/hyperledger/production/orderer
+Admin:
+  ListenAddress: 0.0.0.0:9443
+  TLS:
+    Enabled: true
+    Certificate: /etc/hyperledger/fabric/tls/server.crt
+    PrivateKey: /etc/hyperledger/fabric/tls/server.key
+    ClientAuthRequired: true
+    ClientRootCAs:
+      - /etc/hyperledger/fabric/tls/ca.crt
+ChannelParticipation:
+  Enabled: true
+  MaxRequestBodySize: 1 MB
+Consensus:
+  WALDir: /var/hyperledger/production/orderer/etcdraft/wal
+  SnapDir: /var/hyperledger/production/orderer/etcdraft/snapshot
+Metrics:
+  Provider: disabled

@@ -1,0 +1,177 @@
+# Hyperledger Fabric v3.1.5 channel configuration for this two-org lab.
+# Paths are relative to /workspace/fabric-ca-lab (run configtxgen from this directory).
+# Local source only; this does not update the existing firstchannel configuration.
+
+Organizations:
+  - &Org1App
+    Name: Org1MSP
+    ID: Org1MSP
+    MSPDir: orgs/org1/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('Org1MSP.admin', 'Org1MSP.peer', 'Org1MSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('Org1MSP.admin', 'Org1MSP.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('Org1MSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('Org1MSP.peer')"
+
+  - &Org2App
+    Name: Org2MSP
+    ID: Org2MSP
+    MSPDir: orgs/org2/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('Org2MSP.admin', 'Org2MSP.peer', 'Org2MSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('Org2MSP.admin', 'Org2MSP.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('Org2MSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('Org2MSP.peer')"
+
+  # These have the same MSP identity/certificates, but are the Orderer group's
+  # policy definitions. orgs/org1/msp/config.yaml and orgs/org2/msp/config.yaml
+  # map OU=orderer to the MSP role; each orderer node MSP repeats that mapping.
+  - &Org1Orderer
+    Name: Org1MSP
+    ID: Org1MSP
+    MSPDir: orgs/org1/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('Org1MSP.admin', 'Org1MSP.peer', 'Org1MSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('Org1MSP.orderer')"
+      Admins:
+        Type: Signature
+        Rule: "OR('Org1MSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('Org1MSP.peer')"
+    OrdererEndpoints:
+      - orderer0.org1.example.com:7050
+
+  - &Org2Orderer
+    Name: Org2MSP
+    ID: Org2MSP
+    MSPDir: orgs/org2/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('Org2MSP.admin', 'Org2MSP.peer', 'Org2MSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('Org2MSP.orderer')"
+      Admins:
+        Type: Signature
+        Rule: "OR('Org2MSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('Org2MSP.peer')"
+    OrdererEndpoints:
+      - orderer1.org2.example.com:7050
+
+Capabilities:
+  Channel: &ChannelCapabilities
+    V3_0: true
+  Orderer: &OrdererCapabilities
+    V2_0: true
+  Application: &ApplicationCapabilities
+    V2_5: true
+
+Application: &ApplicationDefaults
+  Organizations: []
+  Policies:
+    LifecycleEndorsement:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Endorsement"
+    Endorsement:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Endorsement"
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+  Capabilities:
+    <<: *ApplicationCapabilities
+
+Orderer: &OrdererDefaults
+  OrdererType: etcdraft
+  BatchTimeout: 2s
+  BatchSize:
+    MaxMessageCount: 500
+    AbsoluteMaxBytes: 10 MB
+    PreferredMaxBytes: 2 MB
+  EtcdRaft:
+    Consenters: []
+  Organizations: []
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+    # BlockValidation examines the Writers leaf policy of each Orderer org.
+    BlockValidation:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+  Capabilities:
+    <<: *OrdererCapabilities
+
+Channel: &ChannelDefaults
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+  Capabilities:
+    <<: *ChannelCapabilities
+
+Profiles:
+  TwoOrgsApplicationGenesis:
+    <<: *ChannelDefaults
+    Orderer:
+      <<: *OrdererDefaults
+      EtcdRaft:
+        Consenters:
+          - Host: orderer0.org1.example.com
+            Port: 7050
+            ClientTLSCert: nodes/org1/orderers/orderer0.org1.example.com/tls/server.crt
+            ServerTLSCert: nodes/org1/orderers/orderer0.org1.example.com/tls/server.crt
+          - Host: orderer1.org2.example.com
+            Port: 7050
+            ClientTLSCert: nodes/org2/orderers/orderer1.org2.example.com/tls/server.crt
+            ServerTLSCert: nodes/org2/orderers/orderer1.org2.example.com/tls/server.crt
+      Organizations:
+        - *Org1Orderer
+        - *Org2Orderer
+    Application:
+      <<: *ApplicationDefaults
+      Organizations:
+        - *Org1App
+        - *Org2App

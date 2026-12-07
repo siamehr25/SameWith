@@ -1,0 +1,16 @@
+# Replace __ORG_ICA_CERT__ with the organization's intermediate CA certificate filename.
+# NodeOU classification must name the CA that directly signed the enrollment certificates.
+NodeOUs:
+  Enable: true
+  ClientOUIdentifier:
+    Certificate: intermediatecerts/__ORG_ICA_CERT__
+    OrganizationalUnitIdentifier: client
+  PeerOUIdentifier:
+    Certificate: intermediatecerts/__ORG_ICA_CERT__
+    OrganizationalUnitIdentifier: peer
+  AdminOUIdentifier:
+    Certificate: intermediatecerts/__ORG_ICA_CERT__
+    OrganizationalUnitIdentifier: admin
+  OrdererOUIdentifier:
+    Certificate: intermediatecerts/__ORG_ICA_CERT__
+    OrganizationalUnitIdentifier: orderer
