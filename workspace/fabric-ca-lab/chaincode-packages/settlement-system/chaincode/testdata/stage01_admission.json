@@ -1,0 +1,66 @@
+{
+  "accounts": [
+    {
+      "availableBalance": 80,
+      "bankId": "BankA",
+      "collateralValue": 80,
+      "intradayCreditLimit": 50,
+      "intradayCreditUsed": 0,
+      "netDebitCap": 120,
+      "reserveAccountBalance": 200,
+      "reservedBalance": 0
+    },
+    {
+      "availableBalance": 0,
+      "bankId": "BankB",
+      "collateralValue": 0,
+      "intradayCreditLimit": 0,
+      "intradayCreditUsed": 0,
+      "netDebitCap": 100,
+      "reserveAccountBalance": 0,
+      "reservedBalance": 0
+    }
+  ],
+  "banks": [
+    {
+      "bankId": "BankA",
+      "mspId": "BankAMSP",
+      "name": "Bank A",
+      "shebaBankCode": "001",
+      "status": "ACTIVE"
+    },
+    {
+      "bankId": "BankB",
+      "mspId": "BankBMSP",
+      "name": "Bank B",
+      "shebaBankCode": "002",
+      "status": "ACTIVE"
+    }
+  ],
+  "callerMspId": "BankAMSP",
+  "expected": {
+    "availableBalance": 70,
+    "queueKey": "QUEUE~QUEUED~1~000000001600~000000000001~P1001",
+    "reservedBalance": 10,
+    "status": "QUEUED"
+  },
+  "name": "stage01-admission-near-instant-with-reserve",
+  "payment": {
+    "deadline": 1600,
+    "earlySettlementAllowed": true,
+    "payeeBankId": "BankB",
+    "payerBankId": "BankA",
+    "paymentId": "P1001",
+    "registeredAt": 1000,
+    "sequence": 1,
+    "tier": "NEAR_INSTANT"
+  },
+  "paymentDetails": {
+    "amount": 100,
+    "creditorIban": "IR470020000000000000000002",
+    "debtorIban": "IR480010000000000000000001",
+    "description": "stage 01 test payment",
+    "paymentId": "P1001",
+    "reservedAmount": 10
+  }
+}

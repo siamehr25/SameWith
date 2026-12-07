@@ -1,0 +1,170 @@
+{
+    "scenarios": [
+        {
+            "accounts": [
+                {
+                    "availableBalance": 20,
+                    "bankId": "BankA",
+                    "collateralValue": 80,
+                    "intradayCreditLimit": 50,
+                    "intradayCreditUsed": 40,
+                    "netDebitCap": 70,
+                    "reserveAccountBalance": 200,
+                    "reservedBalance": 30
+                },
+                {
+                    "availableBalance": 0,
+                    "bankId": "BankB",
+                    "collateralValue": 0,
+                    "intradayCreditLimit": 0,
+                    "intradayCreditUsed": 0,
+                    "netDebitCap": 100,
+                    "reserveAccountBalance": 0,
+                    "reservedBalance": 0
+                }
+            ],
+            "expected": {
+                "deficits": {
+                    "BankA": 0,
+                    "BankB": 0
+                },
+                "feasible": true,
+                "liquidityCapacities": {
+                    "BankA": 60,
+                    "BankB": 0
+                },
+                "netOutflows": {
+                    "BankA": 60,
+                    "BankB": -60
+                }
+            },
+            "name": "feasible-exact-capacity-with-offsetting",
+            "payments": [
+                {
+                    "amount": 100,
+                    "deadline": 1600,
+                    "payeeBankId": "BankB",
+                    "payerBankId": "BankA",
+                    "paymentId": "P1",
+                    "reservedAmount": 30,
+                    "sequence": 1,
+                    "tier": "NEAR_INSTANT"
+                },
+                {
+                    "amount": 40,
+                    "deadline": 1600,
+                    "payeeBankId": "BankA",
+                    "payerBankId": "BankB",
+                    "paymentId": "P2",
+                    "reservedAmount": 0,
+                    "sequence": 2,
+                    "tier": "NEAR_INSTANT"
+                }
+            ]
+        },
+        {
+            "accounts": [
+                {
+                    "availableBalance": 20,
+                    "bankId": "BankA",
+                    "collateralValue": 80,
+                    "intradayCreditLimit": 50,
+                    "intradayCreditUsed": 40,
+                    "netDebitCap": 70,
+                    "reserveAccountBalance": 200,
+                    "reservedBalance": 30
+                },
+                {
+                    "availableBalance": 0,
+                    "bankId": "BankB",
+                    "collateralValue": 0,
+                    "intradayCreditLimit": 0,
+                    "intradayCreditUsed": 0,
+                    "netDebitCap": 100,
+                    "reserveAccountBalance": 0,
+                    "reservedBalance": 0
+                }
+            ],
+            "expected": {
+                "deficits": {
+                    "BankA": 30,
+                    "BankB": 0
+                },
+                "feasible": false,
+                "liquidityCapacities": {
+                    "BankA": 30,
+                    "BankB": 0
+                },
+                "netOutflows": {
+                    "BankA": 60,
+                    "BankB": -60
+                }
+            },
+            "name": "reserve-outside-candidate-does-not-count",
+            "payments": [
+                {
+                    "amount": 60,
+                    "deadline": 3600,
+                    "payeeBankId": "BankB",
+                    "payerBankId": "BankA",
+                    "paymentId": "P3",
+                    "reservedAmount": 0,
+                    "sequence": 3,
+                    "tier": "BATCH"
+                }
+            ]
+        },
+        {
+            "accounts": [
+                {
+                    "availableBalance": 150,
+                    "bankId": "BankA",
+                    "collateralValue": 80,
+                    "intradayCreditLimit": 0,
+                    "intradayCreditUsed": 0,
+                    "netDebitCap": 120,
+                    "reserveAccountBalance": 200,
+                    "reservedBalance": 0
+                },
+                {
+                    "availableBalance": 0,
+                    "bankId": "BankB",
+                    "collateralValue": 0,
+                    "intradayCreditLimit": 0,
+                    "intradayCreditUsed": 0,
+                    "netDebitCap": 100,
+                    "reserveAccountBalance": 0,
+                    "reservedBalance": 0
+                }
+            ],
+            "expected": {
+                "deficits": {
+                    "BankA": 20,
+                    "BankB": 0
+                },
+                "feasible": false,
+                "liquidityCapacities": {
+                    "BankA": 150,
+                    "BankB": 0
+                },
+                "netOutflows": {
+                    "BankA": 140,
+                    "BankB": -140
+                }
+            },
+            "name": "net-debit-cap-blocks-otherwise-liquid-bank",
+            "payments": [
+                {
+                    "amount": 140,
+                    "deadline": 3600,
+                    "payeeBankId": "BankB",
+                    "payerBankId": "BankA",
+                    "paymentId": "P4",
+                    "reservedAmount": 0,
+                    "sequence": 4,
+                    "tier": "BATCH"
+                }
+            ]
+        }
+    ]
+}
