@@ -51,13 +51,13 @@ def build_collections(banks: list[dict[str, str]], central_msp: str) -> list[dic
                     "name": f"{prefix}Collection{bank_id}",
                     "policy": f"OR('{central_msp}.member', '{msp_id}.member')",
                     "endorsementPolicy": {
-                        "signaturePolicy": f"{central_msp}.peer"
+                        "signaturePolicy": f"OR('{central_msp}.peer')"
                     },
                     "requiredPeerCount": 1,
                     "maxPeerCount": 2,
                     "blockToLive": 0,
-                    "memberOnlyRead": True,
-                    "memberOnlyWrite": True,
+                    "memberOnlyRead": False,
+                    "memberOnlyWrite": False,
                 }
             )
     return collections

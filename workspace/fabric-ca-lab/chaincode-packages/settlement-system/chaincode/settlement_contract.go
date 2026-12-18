@@ -29,7 +29,7 @@ func (c *SettlementContract) GetQueuedPaymentIDs(
 		return nil, fmt.Errorf("limit must be between 1 and %d", maxSnapshotSize)
 	}
 
-	iterator, err := ctx.GetStub().GetStateByRange("QUEUE~QUEUED~", "QUEUE~QUEUED~\xff")
+	iterator, err := ctx.GetStub().GetStateByRange("QUEUE~QUEUED~", "QUEUE~QUEUED~\uffff")
 	if err != nil {
 		return nil, err
 	}

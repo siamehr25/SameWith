@@ -3,108 +3,108 @@
     "name": "accountCollectionBankA",
     "policy": "OR('CentralBankMSP.member', 'BankAMSP.member')",
     "endorsementPolicy": {
-      "signaturePolicy": "CentralBankMSP.peer"
+      "signaturePolicy": "OR('CentralBankMSP.peer')"
     },
     "requiredPeerCount": 1,
     "maxPeerCount": 2,
     "blockToLive": 0,
-    "memberOnlyRead": true,
-    "memberOnlyWrite": true
+    "memberOnlyRead": false,
+    "memberOnlyWrite": false
   },
   {
     "name": "paymentCollectionBankA",
     "policy": "OR('CentralBankMSP.member', 'BankAMSP.member')",
     "endorsementPolicy": {
-      "signaturePolicy": "CentralBankMSP.peer"
+      "signaturePolicy": "OR('CentralBankMSP.peer')"
     },
     "requiredPeerCount": 1,
     "maxPeerCount": 2,
     "blockToLive": 0,
-    "memberOnlyRead": true,
-    "memberOnlyWrite": true
+    "memberOnlyRead": false,
+    "memberOnlyWrite": false
   },
   {
     "name": "liquidityCollectionBankA",
     "policy": "OR('CentralBankMSP.member', 'BankAMSP.member')",
     "endorsementPolicy": {
-      "signaturePolicy": "CentralBankMSP.peer"
+      "signaturePolicy": "OR('CentralBankMSP.peer')"
     },
     "requiredPeerCount": 1,
     "maxPeerCount": 2,
     "blockToLive": 0,
-    "memberOnlyRead": true,
-    "memberOnlyWrite": true
+    "memberOnlyRead": false,
+    "memberOnlyWrite": false
   },
   {
     "name": "accountCollectionBankB",
     "policy": "OR('CentralBankMSP.member', 'BankBMSP.member')",
     "endorsementPolicy": {
-      "signaturePolicy": "CentralBankMSP.peer"
+      "signaturePolicy": "OR('CentralBankMSP.peer')"
     },
     "requiredPeerCount": 1,
     "maxPeerCount": 2,
     "blockToLive": 0,
-    "memberOnlyRead": true,
-    "memberOnlyWrite": true
+    "memberOnlyRead": false,
+    "memberOnlyWrite": false
   },
   {
     "name": "paymentCollectionBankB",
     "policy": "OR('CentralBankMSP.member', 'BankBMSP.member')",
     "endorsementPolicy": {
-      "signaturePolicy": "CentralBankMSP.peer"
+      "signaturePolicy": "OR('CentralBankMSP.peer')"
     },
     "requiredPeerCount": 1,
     "maxPeerCount": 2,
     "blockToLive": 0,
-    "memberOnlyRead": true,
-    "memberOnlyWrite": true
+    "memberOnlyRead": false,
+    "memberOnlyWrite": false
   },
   {
     "name": "liquidityCollectionBankB",
     "policy": "OR('CentralBankMSP.member', 'BankBMSP.member')",
     "endorsementPolicy": {
-      "signaturePolicy": "CentralBankMSP.peer"
+      "signaturePolicy": "OR('CentralBankMSP.peer')"
     },
     "requiredPeerCount": 1,
     "maxPeerCount": 2,
     "blockToLive": 0,
-    "memberOnlyRead": true,
-    "memberOnlyWrite": true
+    "memberOnlyRead": false,
+    "memberOnlyWrite": false
   },
   {
     "name": "accountCollectionBankC",
     "policy": "OR('CentralBankMSP.member', 'BankCMSP.member')",
     "endorsementPolicy": {
-      "signaturePolicy": "CentralBankMSP.peer"
+      "signaturePolicy": "OR('CentralBankMSP.peer')"
     },
     "requiredPeerCount": 1,
     "maxPeerCount": 2,
     "blockToLive": 0,
-    "memberOnlyRead": true,
-    "memberOnlyWrite": true
+    "memberOnlyRead": false,
+    "memberOnlyWrite": false
   },
   {
     "name": "paymentCollectionBankC",
     "policy": "OR('CentralBankMSP.member', 'BankCMSP.member')",
     "endorsementPolicy": {
-      "signaturePolicy": "CentralBankMSP.peer"
+      "signaturePolicy": "OR('CentralBankMSP.peer')"
     },
     "requiredPeerCount": 1,
     "maxPeerCount": 2,
     "blockToLive": 0,
-    "memberOnlyRead": true,
-    "memberOnlyWrite": true
+    "memberOnlyRead": false,
+    "memberOnlyWrite": false
   },
   {
     "name": "liquidityCollectionBankC",
     "policy": "OR('CentralBankMSP.member', 'BankCMSP.member')",
     "endorsementPolicy": {
-      "signaturePolicy": "CentralBankMSP.peer"
+      "signaturePolicy": "OR('CentralBankMSP.peer')"
     },
     "requiredPeerCount": 1,
     "maxPeerCount": 2,
     "blockToLive": 0,
-    "memberOnlyRead": true,
-    "memberOnlyWrite": true
+    "memberOnlyRead": false,
+    "memberOnlyWrite": false
   }
 ]

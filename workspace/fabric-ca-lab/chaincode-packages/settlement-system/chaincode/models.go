@@ -87,11 +87,11 @@ type Payment struct {
 	Deadline               int64         `json:"deadline"`
 	Sequence               int64         `json:"sequence"`
 	EarlySettlementAllowed bool          `json:"earlySettlementAllowed"`
-	SettlementCycleID      string        `json:"settlementCycleId,omitempty"`
-	SettledAt              int64         `json:"settledAt,omitempty"`
-	DeadlineBreached       bool          `json:"deadlineBreached,omitempty"`
-	DeadlineBreachedAt     int64         `json:"deadlineBreachedAt,omitempty"`
-	RejectionReason        string        `json:"rejectionReason,omitempty"`
+	SettlementCycleID      string        `json:"settlementCycleId"`
+	SettledAt              int64         `json:"settledAt"`
+	DeadlineBreached       bool          `json:"deadlineBreached"`
+	DeadlineBreachedAt     int64         `json:"deadlineBreachedAt"`
+	RejectionReason        string        `json:"rejectionReason"`
 }
 
 // PaymentPrivateDetails is stored in the payer bank's payment collection.
@@ -100,7 +100,7 @@ type PaymentPrivateDetails struct {
 	Amount         int64  `json:"amount"`
 	DebtorIBAN     string `json:"debtorIban"`
 	CreditorIBAN   string `json:"creditorIban"`
-	Description    string `json:"description,omitempty"`
+	Description    string `json:"description"`
 	ReservedAmount int64  `json:"reservedAmount"`
 }
 
@@ -140,7 +140,7 @@ type LiquidityRequest struct {
 	Amount    int64                  `json:"amount"`
 	Status    LiquidityRequestStatus `json:"status"`
 	CreatedAt int64                  `json:"createdAt"`
-	DecidedAt int64                  `json:"decidedAt,omitempty"`
+	DecidedAt int64                  `json:"decidedAt"`
 }
 
 type SettlementCycleResult struct {
