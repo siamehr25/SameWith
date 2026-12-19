@@ -119,13 +119,33 @@ func (c *SettlementContract) RunSettlementCycle(
 		return nil, err
 	}
 
-	orders, accounts, skippedIDs, err := loadEligibleOrders(ctx, snapshotIDs, cycleTime)
+	orders, accounts, skippedIDs, skippedTrace, err := loadEligibleOrders(ctx, snapshotIDs, cycleTime)
 	if err != nil {
 		return nil, err
 	}
 	sortOrders(orders)
+	accountsBefore := copyAccounts(accounts)
+	cycleTrace := &SettlementCycleTrace{
+		Version:            1,
+		Source:             "chaincode",
+		SnapshotPaymentIDs: append([]string(nil), snapshotIDs...),
+		EligiblePaymentIDs: traceOrderIDs(orders),
+		Skipped:            skippedTrace,
+		PriorityOrder:      traceOrders(orders),
+		Iterations:         []TraceIteration{},
+		Deadline: TraceDeadline{
+			Fallback:  []TraceDeadlineDecision{},
+			Breached:  []TraceDeadlineDecision{},
+			AtRisk:    []TraceDeadlineDecision{},
+			Decisions: []TraceDeadlineDecision{},
+		},
+	}
+	if cycleTrace.SnapshotPaymentIDs == nil {
+		cycleTrace.SnapshotPaymentIDs = []string{}
+	}
 
 	remaining := orders
+	settledOrders := []settlementOrder{}
 	settledIDs := []string{}
 	deadlineFallbackIDs := []string{}
 	deadlineBreachedIDs := []string{}
@@ -134,6 +154,7 @@ func (c *SettlementContract) RunSettlementCycle(
 	var iterations int64
 
 	recordSettlement := func(candidate []settlementOrder) {
+		settledOrders = append(settledOrders, candidate...)
 		for _, order := range candidate {
 			settledIDs = append(settledIDs, order.payment.PaymentID)
 			touchedAccounts[order.payment.PayerBankID] = true
@@ -143,36 +164,67 @@ func (c *SettlementContract) RunSettlementCycle(
 
 	for iteration := int64(0); iteration < maxIterations && len(remaining) > 0; iteration++ {
 		iterations++
-		candidate := reduceToFeasibleWithWindow(
+		iterationTrace := TraceIteration{
+			Iteration:           iterations,
+			RemainingPaymentIDs: traceOrderIDs(remaining),
+			BilateralGroups:     []TraceBilateralGroup{},
+			SettledPaymentIDs:   []string{},
+		}
+		settledBeforeIteration := len(settledIDs)
+		candidate, removals := reduceToFeasibleWithTrace(
 			remaining,
 			accounts,
 			cycleTime,
 			maxRemovals,
 			nearDeadlineWindow,
 		)
+		iterationTrace.Multilateral = traceCandidate(remaining, candidate, removals, accounts)
 		if len(candidate) > 0 && isFeasible(candidate, accounts) {
 			if err := settleCandidate(ctx, candidate, accounts, cycleID, cycleTime); err != nil {
 				return nil, err
 			}
 			recordSettlement(candidate)
 			remaining = removeOrders(remaining, candidate)
+			iterationTrace.Multilateral.SettledPaymentIDs = traceOrderIDs(candidate)
+			iterationTrace.Multilateral.Outcome = "settled"
+			iterationTrace.SettledPaymentIDs = append([]string(nil), settledIDs[settledBeforeIteration:]...)
+			iterationTrace.RemainingAfterIDs = traceOrderIDs(remaining)
+			cycleTrace.Iterations = append(cycleTrace.Iterations, iterationTrace)
 			continue
+		}
+		if len(candidate) == 0 {
+			iterationTrace.Multilateral.Outcome = "empty-candidate"
+		} else {
+			iterationTrace.Multilateral.Outcome = "infeasible"
 		}
 
 		bilateralProgress := false
 		for _, group := range reciprocalBankPairGroups(remaining) {
 			pairOrders := ordersBetweenBanks(remaining, group.Pair[0], group.Pair[1])
+			groupTrace := TraceBilateralGroup{
+				BankIDs: []string{group.Pair[0], group.Pair[1]},
+			}
 			if !hasReciprocalOrders(pairOrders, group.Pair) {
+				groupTrace.Candidate = traceCandidate(pairOrders, []settlementOrder{}, nil, accounts)
+				groupTrace.Candidate.Outcome = "skipped-nonreciprocal"
+				iterationTrace.BilateralGroups = append(iterationTrace.BilateralGroups, groupTrace)
 				continue
 			}
-			pairCandidate := reduceToFeasibleWithWindow(
+			pairCandidate, pairRemovals := reduceToFeasibleWithTrace(
 				pairOrders,
 				accounts,
 				cycleTime,
 				maxRemovals,
 				nearDeadlineWindow,
 			)
+			groupTrace.Candidate = traceCandidate(pairOrders, pairCandidate, pairRemovals, accounts)
 			if len(pairCandidate) == 0 || !isFeasible(pairCandidate, accounts) {
+				if len(pairCandidate) == 0 {
+					groupTrace.Candidate.Outcome = "empty-candidate"
+				} else {
+					groupTrace.Candidate.Outcome = "infeasible"
+				}
+				iterationTrace.BilateralGroups = append(iterationTrace.BilateralGroups, groupTrace)
 				continue
 			}
 			if err := settleCandidate(ctx, pairCandidate, accounts, cycleID, cycleTime); err != nil {
@@ -180,8 +232,14 @@ func (c *SettlementContract) RunSettlementCycle(
 			}
 			recordSettlement(pairCandidate)
 			remaining = removeOrders(remaining, pairCandidate)
+			groupTrace.Candidate.SettledPaymentIDs = traceOrderIDs(pairCandidate)
+			groupTrace.Candidate.Outcome = "settled"
+			iterationTrace.BilateralGroups = append(iterationTrace.BilateralGroups, groupTrace)
 			bilateralProgress = true
 		}
+		iterationTrace.SettledPaymentIDs = append([]string(nil), settledIDs[settledBeforeIteration:]...)
+		iterationTrace.RemainingAfterIDs = traceOrderIDs(remaining)
+		cycleTrace.Iterations = append(cycleTrace.Iterations, iterationTrace)
 		if !bilateralProgress {
 			break
 		}
@@ -197,6 +255,10 @@ func (c *SettlementContract) RunSettlementCycle(
 			continue
 		}
 		single := []settlementOrder{order}
+		decision := TraceDeadlineDecision{
+			PaymentID: order.payment.PaymentID,
+			Positions: tracePositions(single, accounts),
+		}
 		if isFeasible(single, accounts) {
 			if err := settleCandidate(ctx, single, accounts, cycleID, cycleTime); err != nil {
 				return nil, err
@@ -204,9 +266,17 @@ func (c *SettlementContract) RunSettlementCycle(
 			recordSettlement(single)
 			deadlineFallbackIDs = append(deadlineFallbackIDs, order.payment.PaymentID)
 			remaining = removeOrders(remaining, single)
+			decision.Outcome = "fallback-settled"
+			decision.Reason = "deadline-safety-margin-reached-and-gross-feasible"
+			cycleTrace.Deadline.Fallback = append(cycleTrace.Deadline.Fallback, decision)
+			cycleTrace.Deadline.Decisions = append(cycleTrace.Deadline.Decisions, decision)
 			continue
 		}
 		if cycleTime >= order.payment.Deadline {
+			decision.Outcome = "breached"
+			decision.Reason = "deadline-passed-and-gross-infeasible"
+			cycleTrace.Deadline.Breached = append(cycleTrace.Deadline.Breached, decision)
+			cycleTrace.Deadline.Decisions = append(cycleTrace.Deadline.Decisions, decision)
 			deadlineBreachedIDs = append(deadlineBreachedIDs, order.payment.PaymentID)
 			if !order.payment.DeadlineBreached {
 				order.payment.DeadlineBreached = true
@@ -216,6 +286,10 @@ func (c *SettlementContract) RunSettlementCycle(
 				}
 			}
 		} else {
+			decision.Outcome = "at-risk"
+			decision.Reason = "deadline-safety-margin-reached-and-gross-infeasible"
+			cycleTrace.Deadline.AtRisk = append(cycleTrace.Deadline.AtRisk, decision)
+			cycleTrace.Deadline.Decisions = append(cycleTrace.Deadline.Decisions, decision)
 			deadlineAtRiskIDs = append(deadlineAtRiskIDs, order.payment.PaymentID)
 		}
 	}
@@ -237,6 +311,11 @@ func (c *SettlementContract) RunSettlementCycle(
 		remainingIDs = append(remainingIDs, order.payment.PaymentID)
 	}
 
+	cycleTrace.SettledPaymentIDs = append([]string(nil), settledIDs...)
+	cycleTrace.RemainingPaymentIDs = append([]string(nil), remainingIDs...)
+	cycleTrace.Accounts = traceAccounts(accountsBefore, accounts, settledOrders)
+	cycleTrace.Liquidity = traceLiquidity(settledOrders)
+
 	result := SettlementCycleResult{
 		CycleID:                    cycleID,
 		CycleTime:                  cycleTime,
@@ -247,6 +326,7 @@ func (c *SettlementContract) RunSettlementCycle(
 		DeadlineBreachedPaymentIDs: deadlineBreachedIDs,
 		DeadlineAtRiskPaymentIDs:   deadlineAtRiskIDs,
 		Iterations:                 iterations,
+		Trace:                      cycleTrace,
 	}
 	request.Result = result
 	if err := saveCycleRecord(ctx, &request); err != nil {
@@ -355,11 +435,21 @@ func loadEligibleOrders(
 	ctx contractapi.TransactionContextInterface,
 	snapshotIDs []string,
 	cycleTime int64,
-) ([]settlementOrder, map[string]*BankSettlementAccount, []string, error) {
+) ([]settlementOrder, map[string]*BankSettlementAccount, []string, []TraceSkippedPayment, error) {
 	seen := map[string]bool{}
 	orders := []settlementOrder{}
 	skippedIDs := []string{}
+	skippedTrace := []TraceSkippedPayment{}
 	accounts := map[string]*BankSettlementAccount{}
+	skip := func(paymentID, reason string, includeInResult bool) {
+		if includeInResult {
+			skippedIDs = append(skippedIDs, paymentID)
+		}
+		skippedTrace = append(skippedTrace, TraceSkippedPayment{
+			PaymentID: paymentID,
+			Reason:    reason,
+		})
+	}
 
 	loadAccountOnce := func(bankID string) error {
 		if _, ok := accounts[bankID]; ok {
@@ -375,29 +465,34 @@ func loadEligibleOrders(
 
 	for _, paymentID := range snapshotIDs {
 		if seen[paymentID] {
+			skip(paymentID, "duplicate-snapshot-id", false)
 			continue
 		}
 		seen[paymentID] = true
 
 		if err := validateID("paymentId", paymentID); err != nil {
-			skippedIDs = append(skippedIDs, paymentID)
+			skip(paymentID, "invalid-payment-id", true)
 			continue
 		}
 		data, err := ctx.GetStub().GetState(paymentKey(paymentID))
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		if data == nil {
-			skippedIDs = append(skippedIDs, paymentID)
+			skip(paymentID, "not-found", true)
 			continue
 		}
 		var payment Payment
 		if err := json.Unmarshal(data, &payment); err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 
-		if payment.Status != PaymentStatusQueued || cycleTime < payment.RegisteredAt {
-			skippedIDs = append(skippedIDs, paymentID)
+		if payment.Status != PaymentStatusQueued {
+			skip(paymentID, "not-queued", true)
+			continue
+		}
+		if cycleTime < payment.RegisteredAt {
+			skip(paymentID, "registered-in-future", true)
 			continue
 		}
 		// Urgent and near-instant orders may offset before their deadline.
@@ -405,37 +500,41 @@ func loadEligibleOrders(
 		// explicitly allowed.
 		if payment.Tier == PaymentTierBatch &&
 			!payment.EarlySettlementAllowed && cycleTime < payment.Deadline {
-			skippedIDs = append(skippedIDs, paymentID)
+			skip(paymentID, "batch-before-deadline", true)
 			continue
 		}
 
 		payer, err := loadBank(ctx, payment.PayerBankID)
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		payee, err := loadBank(ctx, payment.PayeeBankID)
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
-		if payer.Status != BankStatusActive || payee.Status != BankStatusActive {
-			skippedIDs = append(skippedIDs, paymentID)
+		if payer.Status != BankStatusActive {
+			skip(paymentID, "payer-bank-inactive", true)
+			continue
+		}
+		if payee.Status != BankStatusActive {
+			skip(paymentID, "payee-bank-inactive", true)
 			continue
 		}
 
 		paymentCopy := payment
 		details, err := loadPaymentDetails(ctx, &paymentCopy)
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		if err := loadAccountOnce(payment.PayerBankID); err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		if err := loadAccountOnce(payment.PayeeBankID); err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		orders = append(orders, settlementOrder{payment: &paymentCopy, details: details})
 	}
-	return orders, accounts, skippedIDs, nil
+	return orders, accounts, skippedIDs, skippedTrace, nil
 }
 
 // settleCandidate applies one feasible candidate to working account objects

@@ -144,15 +144,16 @@ type LiquidityRequest struct {
 }
 
 type SettlementCycleResult struct {
-	CycleID                    string   `json:"cycleId"`
-	CycleTime                  int64    `json:"cycleTime"`
-	SettledPaymentIDs          []string `json:"settledPaymentIds"`
-	RemainingPaymentIDs        []string `json:"remainingPaymentIds"`
-	SkippedPaymentIDs          []string `json:"skippedPaymentIds"`
-	DeadlineFallbackPaymentIDs []string `json:"deadlineFallbackPaymentIds"`
-	DeadlineBreachedPaymentIDs []string `json:"deadlineBreachedPaymentIds"`
-	DeadlineAtRiskPaymentIDs   []string `json:"deadlineAtRiskPaymentIds"`
-	Iterations                 int64    `json:"iterations"`
+	CycleID                    string                `json:"cycleId"`
+	CycleTime                  int64                 `json:"cycleTime"`
+	SettledPaymentIDs          []string              `json:"settledPaymentIds"`
+	RemainingPaymentIDs        []string              `json:"remainingPaymentIds"`
+	SkippedPaymentIDs          []string              `json:"skippedPaymentIds"`
+	DeadlineFallbackPaymentIDs []string              `json:"deadlineFallbackPaymentIds"`
+	DeadlineBreachedPaymentIDs []string              `json:"deadlineBreachedPaymentIds"`
+	DeadlineAtRiskPaymentIDs   []string              `json:"deadlineAtRiskPaymentIds"`
+	Iterations                 int64                 `json:"iterations"`
+	Trace                      *SettlementCycleTrace `json:"trace,omitempty"`
 }
 
 // SettlementCycleRecord makes a cycle ID idempotent. Repeating the exact same

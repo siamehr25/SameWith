@@ -230,10 +230,24 @@ func reduceToFeasibleWithWindow(
 	maxRemovals int64,
 	nearDeadlineWindow int64,
 ) []settlementOrder {
+	candidate, _ := reduceToFeasibleWithTrace(
+		orders, accounts, cycleTime, maxRemovals, nearDeadlineWindow,
+	)
+	return candidate
+}
+
+func reduceToFeasibleWithTrace(
+	orders []settlementOrder,
+	accounts map[string]*BankSettlementAccount,
+	cycleTime int64,
+	maxRemovals int64,
+	nearDeadlineWindow int64,
+) ([]settlementOrder, []TraceRemoval) {
 	candidate := append([]settlementOrder(nil), orders...)
 	sortOrders(candidate)
+	removals := []TraceRemoval{}
 
-	for removals := int64(0); removals < maxRemovals && len(candidate) > 0; removals++ {
+	for removalCount := int64(0); removalCount < maxRemovals && len(candidate) > 0; removalCount++ {
 		positions := calculatePositions(candidate, accounts)
 		bankIDs := make([]string, 0, len(positions))
 		for bankID := range positions {
@@ -282,6 +296,13 @@ func reduceToFeasibleWithWindow(
 				continue
 			}
 
+			removals = append(removals, TraceRemoval{
+				PaymentID:     order.payment.PaymentID,
+				DeficitBankID: bankWithLargestDeficit,
+				DeficitBefore: largestDeficit,
+				DeficitAfter:  trialDeficit,
+				Reason:        "partial-removal-largest-deficit",
+			})
 			candidate = append(
 				append([]settlementOrder(nil), candidate[:i]...),
 				candidate[i+1:]...,
@@ -293,7 +314,7 @@ func reduceToFeasibleWithWindow(
 			break
 		}
 	}
-	return candidate
+	return candidate, removals
 }
 
 type bankPairGroup struct {
