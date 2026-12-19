@@ -116,6 +116,14 @@ type TraceLiquidity struct {
 	LiquiditySaving    int64  `json:"liquiditySaving"`
 }
 
+// copyTraceStrings copies ids into a non-nil slice. Contract API schema
+// validation rejects a null JSON value for an array field, so an empty
+// settled/remaining set must marshal as [] rather than null.
+func copyTraceStrings(ids []string) []string {
+	result := make([]string, 0, len(ids))
+	return append(result, ids...)
+}
+
 func traceOrderIDs(orders []settlementOrder) []string {
 	ids := make([]string, 0, len(orders))
 	for _, order := range orders {

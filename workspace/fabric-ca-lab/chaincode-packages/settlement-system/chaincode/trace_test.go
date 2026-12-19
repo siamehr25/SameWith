@@ -59,6 +59,64 @@ func TestSettlementCycleTraceOffsettingAndSkipped(t *testing.T) {
 	}
 }
 
+// Regression: empty settled/remaining sets must marshal as JSON arrays, not
+// null; Fabric contract-api schema validation rejects null for array fields
+// and the endorsement of a cycle that settled nothing (or everything) failed.
+func TestSettlementCycleTraceEmptySetsMarshalAsArrays(t *testing.T) {
+	stub := newMockStub()
+	seedTestBanks(t, stub, "BankA", "BankB")
+	seedTestAccount(t, stub, "BankA", 1000, 0, 0)
+	seedTestAccount(t, stub, "BankB", 1000, 0, 0)
+	submitTestPayment(t, stub, Payment{
+		PaymentID: "TRACE-E1", PayerBankID: "BankA", PayeeBankID: "BankB",
+		Tier: PaymentTierBatch, RegisteredAt: 1000, Deadline: 2000, Sequence: 1,
+	}, 100, 0)
+
+	// Batch order before its deadline is skipped: nothing eligible, nothing
+	// settled, nothing remaining.
+	result := runTestCycle(t, stub, "TRACE-CE1", 1100, 10, []string{"TRACE-E1"})
+	if result.Trace == nil {
+		t.Fatal("trace is nil")
+	}
+	if len(result.Trace.Skipped) != 1 ||
+		result.Trace.Skipped[0].Reason != "batch-before-deadline" {
+		t.Fatalf("skipped = %+v", result.Trace.Skipped)
+	}
+	data, err := json.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{
+		`"settledPaymentIds":[]`, `"remainingPaymentIds":[]`,
+		`"eligiblePaymentIds":[]`, `"priorityOrder":[]`, `"iterations":[]`,
+	} {
+		if !strings.Contains(string(data), field) {
+			t.Fatalf("marshaled result missing %s: %s", field, data)
+		}
+	}
+	if strings.Contains(string(data), ":null") {
+		t.Fatalf("marshaled result contains null: %s", data)
+	}
+
+	// Everything settled: remaining set is empty and must still be [].
+	submitTestPayment(t, stub, Payment{
+		PaymentID: "TRACE-E2", PayerBankID: "BankB", PayeeBankID: "BankA",
+		Tier: PaymentTierNearInstant, RegisteredAt: 1000, Deadline: 2000, Sequence: 2,
+	}, 100, 0)
+	result = runTestCycle(t, stub, "TRACE-CE2", 2100, 10,
+		[]string{"TRACE-E1", "TRACE-E2"})
+	assertStringSlice(t, "settled", result.Trace.SettledPaymentIDs,
+		[]string{"TRACE-E2", "TRACE-E1"})
+	data, err = json.Marshal(result.Trace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"remainingPaymentIds":[]`) ||
+		strings.Contains(string(data), ":null") {
+		t.Fatalf("all-settled trace marshaled with null/empty mismatch: %s", data)
+	}
+}
+
 func TestSettlementCycleTracePartialRemoval(t *testing.T) {
 	stub := newMockStub()
 	seedTestBanks(t, stub, "BankA", "BankB", "BankC")

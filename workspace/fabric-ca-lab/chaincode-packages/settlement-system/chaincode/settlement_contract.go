@@ -100,7 +100,7 @@ func (c *SettlementContract) RunSettlementCycle(
 		MaxIterations:        maxIterations,
 		NearDeadlineWindow:   nearDeadlineWindow,
 		DeadlineSafetyMargin: deadlineSafetyMargin,
-		SnapshotIDs:          append([]string(nil), snapshotIDs...),
+		SnapshotIDs:          copyTraceStrings(snapshotIDs),
 	}
 	if existing, err := loadCycleRecord(ctx, cycleID); err != nil {
 		return nil, err
@@ -128,7 +128,7 @@ func (c *SettlementContract) RunSettlementCycle(
 	cycleTrace := &SettlementCycleTrace{
 		Version:            1,
 		Source:             "chaincode",
-		SnapshotPaymentIDs: append([]string(nil), snapshotIDs...),
+		SnapshotPaymentIDs: copyTraceStrings(snapshotIDs),
 		EligiblePaymentIDs: traceOrderIDs(orders),
 		Skipped:            skippedTrace,
 		PriorityOrder:      traceOrders(orders),
@@ -187,7 +187,7 @@ func (c *SettlementContract) RunSettlementCycle(
 			remaining = removeOrders(remaining, candidate)
 			iterationTrace.Multilateral.SettledPaymentIDs = traceOrderIDs(candidate)
 			iterationTrace.Multilateral.Outcome = "settled"
-			iterationTrace.SettledPaymentIDs = append([]string(nil), settledIDs[settledBeforeIteration:]...)
+			iterationTrace.SettledPaymentIDs = copyTraceStrings(settledIDs[settledBeforeIteration:])
 			iterationTrace.RemainingAfterIDs = traceOrderIDs(remaining)
 			cycleTrace.Iterations = append(cycleTrace.Iterations, iterationTrace)
 			continue
@@ -237,7 +237,7 @@ func (c *SettlementContract) RunSettlementCycle(
 			iterationTrace.BilateralGroups = append(iterationTrace.BilateralGroups, groupTrace)
 			bilateralProgress = true
 		}
-		iterationTrace.SettledPaymentIDs = append([]string(nil), settledIDs[settledBeforeIteration:]...)
+		iterationTrace.SettledPaymentIDs = copyTraceStrings(settledIDs[settledBeforeIteration:])
 		iterationTrace.RemainingAfterIDs = traceOrderIDs(remaining)
 		cycleTrace.Iterations = append(cycleTrace.Iterations, iterationTrace)
 		if !bilateralProgress {
@@ -311,8 +311,8 @@ func (c *SettlementContract) RunSettlementCycle(
 		remainingIDs = append(remainingIDs, order.payment.PaymentID)
 	}
 
-	cycleTrace.SettledPaymentIDs = append([]string(nil), settledIDs...)
-	cycleTrace.RemainingPaymentIDs = append([]string(nil), remainingIDs...)
+	cycleTrace.SettledPaymentIDs = copyTraceStrings(settledIDs)
+	cycleTrace.RemainingPaymentIDs = copyTraceStrings(remainingIDs)
 	cycleTrace.Accounts = traceAccounts(accountsBefore, accounts, settledOrders)
 	cycleTrace.Liquidity = traceLiquidity(settledOrders)
 
